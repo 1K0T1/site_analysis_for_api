@@ -3,6 +3,7 @@ venv/
 .venv/
 vscode/
 .vscode/
+site_analysis_for_api-workspace.code-workspace
 
 # временные файлы
 __pycache__/
@@ -11,14 +12,17 @@ __pycache__/
 # папки
 data_base/
 users_file/
+media/
+pem/
+NEXT_STEPS_PLAN.md
 
 #тесты
 test.py
 tests.py
 test.txt
+*.log
 server.log
-
-__init__.py
+django.log
 
 #файлы ключей
 .env

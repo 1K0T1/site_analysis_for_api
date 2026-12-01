@@ -1,0 +1,173 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Инспектор кода и анализатор API">
+    <title>Панель анализа | Secret</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+    <link rel="icon" href="{% static 'favicon.ico' %}" type="image/x-icon">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+</head>
+<body>
+    <main
+        class="view_analysis_api"
+        id="analyzerApp"
+        data-project-id="{{ latest_project.id|default:'' }}"
+        data-ws-path="/ws/analyzer/"
+    >
+        <!-- status -->
+        <header class="analyzer-header">
+            <div class="analyzer-top-bar">
+                <div class="brand-badge">
+                    <span></span>
+                    Secret Inspector
+                </div>
+                <div class="status-group">
+                    <strong class="name">{{ message }}</strong>
+                    {% if messages %}
+                        {% for msg in messages %}
+                        <strong class="name">{{ msg }}</strong>
+                        {% endfor %}
+                    {% endif %}
+                    <strong class="loading" id="status">{{ loading_message }}</strong>
+                    {% if request.user.is_authenticated %}
+                    <span class="name">{{ request.user.username }}</span>
+                    <form method="post" action="{% url 'logout' %}" style="margin: 0;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-submit" style="margin-top: 0; padding: 6px 14px; font-size: 13px;">Выйти</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+
+            <form method="post" action="{% url 'analyze' %}" class="postlink">
+                {% csrf_token %}
+                <label for="inputurl">Введите ссылку</label>
+                <input type="url" id="inputurl" class="inputurl" name="buttonurl" placeholder="https://example.com/api или страница для парсинга" required>
+                <input type="submit" class="buttonurl" value="Анализ">
+            </form>
+
+            <div class="project-history-bar">
+                <label for="projectSwitcher" class="history-label">История проектов:</label>
+                <select id="projectSwitcher" class="project-select">
+                    {% for proj in projects %}
+                    <option
+                        value="{{ proj.id }}"
+                        data-target-url="{{ proj.target_url }}"
+                        data-status="{{ proj.status }}"
+                        data-delete-url="{% url 'delete_project' proj.id %}"
+                        {% if latest_project and proj.id == latest_project.id %}selected{% endif %}
+                    >{{ proj.target_url|truncatechars:75 }} ({{ proj.get_status_display }})</option>
+                    {% empty %}
+                    <option value="" disabled selected data-placeholder="true">Проектов пока нет</option>
+                    {% endfor %}
+                </select>
+                <form id="deleteProjectForm" method="post" action="{% if latest_project %}{% url 'delete_project' latest_project.id %}{% else %}#{% endif %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-delete-project" title="Удалить выбранный проект и его файлы">Удалить</button>
+                </form>
+            </div>
+        </header>
+
+        <!-- carousel -->
+        <div class="carousel-container">
+            <button type="button" class="nav-button left" id="leftBtn" aria-label="Назад">&#9664;</button>
+
+            <div class="carousel" id="Carousel">
+                <form class="list" id="download-list" data-zip-type="json" method="get" action="{% if latest_project %}{% url 'download_zip' latest_project.id 'json' %}{% else %}#{% endif %}">
+                    <button type="submit" data-tooltip="Скачать JSON файлы">📎</button>
+                </form>
+                <form class="filehtml" data-zip-type="html" method="get" action="{% if latest_project %}{% url 'download_zip' latest_project.id 'html' %}{% else %}#{% endif %}">
+                    <button type="submit" data-tooltip="Скачать HTML файлы">🌐</button>
+                </form>
+                <form class="filejs" data-zip-type="js" method="get" action="{% if latest_project %}{% url 'download_zip' latest_project.id 'js' %}{% else %}#{% endif %}">
+                    <button type="submit" data-tooltip="Скачать JS файлы">📜</button>
+                </form>
+                <form class="allfiles" id="download-all-files" data-zip-type="all" method="get" action="{% if latest_project %}{% url 'download_zip' latest_project.id 'all' %}{% else %}#{% endif %}">
+                    <button type="submit" data-tooltip="Скачать все файлы">📦</button>
+                </form>
+                <form id="extract_links" class="extract_links" data-project-action="extract_links" method="post" action="{% if latest_project %}{% url 'extract_links' latest_project.id %}{% else %}#{% endif %}">
+                    {% csrf_token %}
+                    <button type="submit" data-tooltip="Собрать все ссылки (links.txt)">🔗</button>
+                </form>
+                <form id="extract_media" class="extract_media" data-project-action="extract_media" method="post" action="{% if latest_project %}{% url 'extract_media' latest_project.id %}{% else %}#{% endif %}">
+                    {% csrf_token %}
+                    <button type="submit" data-tooltip="Извлечь медиа со страницы">🎬</button>
+                </form>
+                <form id="capture_flow" class="capture_flow" data-project-action="capture_flow" method="post" action="{% if latest_project %}{% url 'capture_flow' latest_project.id %}{% else %}#{% endif %}">
+                    {% csrf_token %}
+                    <button type="submit" data-tooltip="Перехватить поток (JSON/медиа/HLS)">📡</button>
+                </form>
+                <form id="analyze_js" class="analyze_js" data-project-action="analyze_js" method="post" action="{% if latest_project %}{% url 'analyze_js' latest_project.id %}{% else %}#{% endif %}">
+                    {% csrf_token %}
+                    <button type="submit" data-tooltip="Найти API-эндпоинты в JS">🔍</button>
+                </form>
+                <form id="AIgenerate" class="AIgenerate" method="post" action="#">
+                    {% csrf_token %}
+                    <button type="submit" data-tooltip="Проанализировать файл (AI)">🤖</button>
+                </form>
+                <form class="copy">
+                    <button type="button" id="copyCode" data-tooltip="Копировать код">📋</button>
+                </form>
+                <form id="media_download" class="media_download" data-zip-type="media" method="get" action="{% if latest_project %}{% url 'download_zip' latest_project.id 'media' %}{% else %}#{% endif %}">
+                    <button type="submit" data-tooltip="Скачать всё медиа">🖼️</button>
+                </form>
+                <form id="flow_view" class="flow_view">
+                    <button type="submit" data-tooltip="Синхронизировать файлы">🌊</button>
+                </form>
+                <form id="reverse_minification" class="reverse_minification" method="post" action="#">
+                    {% csrf_token %}
+                    <button type="submit" data-tooltip="Обратное минифицирование">🪛</button>
+                </form>
+                <form id="reverse_obfuscated" class="reverse_obfuscated" method="post" action="#">
+                    {% csrf_token %}
+                    <button type="submit" data-tooltip="Деобфускация кода">🔧</button>
+                </form>
+            </div>
+
+            <button type="button" class="nav-button right" id="rightBtn" aria-label="Вперёд">&#9654;</button>
+        </div>
+
+        <!-- workspace files -->
+        <div class="workspace-layout">
+            <aside class="files-panel">
+                <div class="panel-header">Файлы проекта</div>
+                <select class="listfile" id="fileList" name="buttonurl" size="16">
+                    {% for file in files %}
+                    <option
+                        value="{{ file.id }}"
+                        data-name="{{ file.name }}"
+                        data-file-type="{{ file.file_type }}"
+                        data-relative-path="{{ file.relative_path }}"
+                        data-size="{{ file.file_size }}"
+                        data-download-url="{% url 'download_file' latest_project.id file.id %}"
+                        data-beautify-url="{% url 'beautify_js' latest_project.id file.id %}"
+                        data-deobfuscate-url="{% url 'deobfuscate_js' latest_project.id file.id %}"
+                        data-ai-url="{% url 'ai_analyze_file' latest_project.id file.id %}"
+                    >{{ file.name }}</option>
+                    {% empty %}
+                    <option value="" disabled data-placeholder="true">Файлов пока нет</option>
+                    {% endfor %}
+                </select>
+            </aside>
+
+            <section class="viewer-panel">
+                <pre id="copy" class="viewcode"><code id="fileMessage">Выберите файл из списка...</code><img id="img" alt="Предпросмотр изображения" style="display: none; max-width: 100%;"><audio id="audio" controls style="display: none; width: 100%;"></audio><video id="video" controls style="display: none; max-width: 100%;"></video></pre>
+
+                <form class="additionally_form">
+                    <textarea class="additionally" name="additionally" rows="3" form="AIgenerate" placeholder="Дополнительное задание или системный контекст для ИИ..."></textarea>
+                </form>
+            </section>
+        </div>
+    </main>
+
+    <!-- Scripts: Highlight.js and realtime modules -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="{% static 'websocket_client.js' %}"></script>
+    <script src="{% static 'dashboard_ui.js' %}"></script>
+
+    <div id="globalNotice" class="ai-notice"></div>
+</body>
+</html>
