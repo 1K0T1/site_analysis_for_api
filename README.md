@@ -152,6 +152,9 @@ python manage.py migrate
 ### 5. Запуск сервисов
 
 Запустите **Redis**, затем в двух отдельных терминалах поднимите ASGI-сервер и Celery-воркер:
+```bash
+docker run -d --name redis -p 6379:6379 redis:7-alpine
+```
 
 **Терминал 1 - веб-сервер (Django + Daphne + WebSockets):**
 ```bash
