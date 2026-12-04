@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -5,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Регистрация нового аккаунта Secret">
     <title>Регистрация | Secret</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" type="image/x-icon">
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+    <link rel="icon" href="{% static 'favicon.ico' %}" type="image/x-icon">
 </head>
 <body class="register">
     <div class="auth-wrapper">
@@ -14,27 +15,50 @@
             <h1 class="grid-h1">Регистрация</h1>
             <p class="auth-subtitle">Создайте учётную запись для доступа к платформе</p>
 
-            <form action="/register" method="post" class="grid_register auth-form" id="registerForm">
-                <div class="form-group">
-                    <label for="username">Логин</label>
-                    <input type="text" name="username" id="username" placeholder="Придумайте логин" required autocomplete="username">
-                </div>
+            <form action="{% url 'register' %}" method="post" class="grid_register auth-form" id="registerForm">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                <div class="auth-message">{{ form.non_field_errors }}</div>
+                {% endif %}
 
                 <div class="form-group">
-                    <label for="password">Пароль</label>
-                    <input type="password" name="password" id="password" placeholder="Надёжный пароль" required autocomplete="new-password">
+                    <label for="username">Логин</label>
+                    <input type="text" name="username" id="username" value="{{ form.username.value|default:'' }}" placeholder="Придумайте логин" required autocomplete="username">
+                    {% if form.username.errors %}
+                    <div class="auth-message">{{ form.username.errors }}</div>
+                    {% endif %}
                 </div>
 
                 <div class="form-group">
                     <label for="email">Электронная почта</label>
-                    <input type="email" name="email" id="email" placeholder="name@example.com" required autocomplete="email">
+                    <input type="email" name="email" id="email" value="{{ form.email.value|default:'' }}" placeholder="name@example.com" required autocomplete="email">
+                    {% if form.email.errors %}
+                    <div class="auth-message">{{ form.email.errors }}</div>
+                    {% endif %}
                 </div>
-                
+
+                <div class="form-group">
+                    <label for="password1">Пароль</label>
+                    <input type="password" name="password1" id="password1" placeholder="Надёжный пароль" required autocomplete="new-password">
+                    {% if form.password1.errors %}
+                    <div class="auth-message">{{ form.password1.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="password2">Подтверждение пароля</label>
+                    <input type="password" name="password2" id="password2" placeholder="Повторите пароль" required autocomplete="new-password">
+                    {% if form.password2.errors %}
+                    <div class="auth-message">{{ form.password2.errors }}</div>
+                    {% endif %}
+                </div>
+
                 <button type="submit" class="item1 btn-submit">Зарегистрироваться</button>
             </form>
             
             <div class="auth-footer">
-                <span>Уже есть аккаунт? <a href="{{ url_for('login') }}">Войти</a></span>
+                <span>Уже есть аккаунт? <a href="{% url 'login' %}">Войти</a></span>
             </div>
 
             {% if message %}
@@ -43,6 +67,6 @@
         </div>
     </div>
 
-    <script src="{{ url_for('static', filename='validation_reg.js') }}"></script>
+    <script src="{% static 'validation_reg.js' %}"></script>
 </body>
 </html>

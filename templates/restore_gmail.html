@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -5,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Восстановление пароля">
     <title>Восстановление пароля | Secret</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" type="image/x-icon">
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+    <link rel="icon" href="{% static 'favicon.ico' %}" type="image/x-icon">
 </head>
 <body class="restore_gmail">
     <div class="auth-wrapper">
@@ -14,16 +15,22 @@
             <h1 class="grid-h1">Сброс пароля</h1>
             <p class="auth-subtitle">Укажите вашу почту, и мы отправим ссылку для восстановления</p>
 
-            <form action="/restore" method="post" class="from auth-form">
+            <form action="{% url 'password_reset' %}" method="post" class="from auth-form">
+                {% csrf_token %}
                 <div class="form-group">
                     <label for="gmailinput">Email адрес</label>
-                    <input type="email" name="email" id="gmailinput" placeholder="name@example.com" required autocomplete="email">
+                    <input type="email" name="email" id="gmailinput" value="{{ form.email.value|default:'' }}" placeholder="name@example.com" required autocomplete="email">
+                    {% if form.email.errors %}
+                        <div class="error">
+                            {{ form.email.errors }}
+                        </div>
+                    {% endif %}
                 </div>
                 <button type="submit" class="item1 btn-submit">Отправить ссылку</button>
             </form>
 
             <div class="auth-footer">
-                <a href="{{ url_for('login') }}">Вернуться ко входу</a>
+                <a href="{% url 'login' %}">Вернуться ко входу</a>
             </div>
 
             {% if message %}
