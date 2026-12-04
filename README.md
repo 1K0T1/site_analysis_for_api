@@ -135,7 +135,7 @@ CHANNEL_REDIS_URL=redis://127.0.0.1:6379/1
 
 # Google Gemini API
 GENAI_API_KEY=
-GENAI_MODEL=gemini-4-hydrogen
+GENAI_MODEL=gemini-3.5-flash-lite
 
 # Таймауты скрапера и медиа
 SCRAPER_NAV_TIMEOUT_MS=60000
